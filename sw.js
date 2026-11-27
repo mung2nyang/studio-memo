@@ -6,7 +6,7 @@
  */
 'use strict';
 
-var CACHE_NAME = 'studio-memo-v3';
+var CACHE_NAME = 'studio-memo-v4';
 var APP_SHELL = [
   './',
   './index.html',

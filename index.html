@@ -439,6 +439,8 @@
     border-radius:999px; padding:3px 7px; white-space:nowrap;
   }
   .up-dday.launch{background:var(--ink); border-color:var(--ink); color:#141414; font-weight:700}
+  .up-dday.renew{color:var(--ink); border-color:#505055; font-weight:600}
+  .up-dday.over{background:#3A2624; border-color:#5E3A34; color:var(--danger); font-weight:700}
   .up-main{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px}
   .up-title{font-size:13.5px; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .up-meta{font-size:11px; color:var(--ink-3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
@@ -470,9 +472,10 @@
   .cal-day.sel .dn{background:var(--ink); color:#141414; font-weight:600; box-shadow:none}
   .cal-day.pick .dn{box-shadow:inset 0 0 0 1.5px #8E8E93}
   .cal-day.sel.pick .dn{box-shadow:none}
-  .cal-dots{display:flex; gap:2px; height:4px; align-items:center}
-  .cal-dots i{width:4px; height:4px; border-radius:50%; background:#5A5A5E; display:block}
-  .cal-dots i.on{background:var(--ink)}
+  .cal-dots{display:flex; gap:3px; height:5px; align-items:center}
+  .cal-dots i{width:4px; height:4px; border-radius:50%; background:#55555A; display:block}
+  .cal-dots i.on{width:5px; height:5px; background:var(--ink)}
+  .cal-dots i.rn{width:5px; height:5px; background:none; border:1.5px solid #B4B4BA}
 
   .cal-dayhead{display:flex; align-items:baseline; gap:8px; margin:16px 4px 8px}
   .cal-dayhead .d{font-size:14px; font-weight:600; color:var(--ink); letter-spacing:-.01em}
@@ -495,11 +498,15 @@
   .ev-meta{display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:11px; color:var(--ink-3)}
   .ev-tag{border:1px solid var(--line); border-radius:999px; padding:0 7px; font-size:10.5px; line-height:17px}
   .ev-tag.launch{color:var(--ink); border-color:#4A4A4E}
+  .ev-tag.renew{color:var(--ink-2); border-color:#3E3E42}
   .ev-dday{
     flex:0 0 auto; margin-top:2px; padding:2px 7px; border-radius:999px;
     font-size:11px; font-weight:600; color:var(--ink-2); border:1px solid var(--line); white-space:nowrap;
   }
   .ev-dday.launch{background:var(--ink); border-color:var(--ink); color:#141414; font-weight:700}
+  .ev-dday.renew{color:var(--ink); border-color:#505055; font-weight:600}
+  .ev-dday.past{background:#2C2C2E; border-color:#4A4A4E; color:var(--ink); font-weight:600; font-size:10.5px}
+  .ev-dday.over{background:#3A2624; border-color:#5E3A34; color:var(--danger); font-weight:700; font-size:10.5px}
   .ev-del{
     flex:0 0 26px; width:26px; height:26px; margin-top:0; display:inline-flex;
     align-items:center; justify-content:center; background:none; border:0; border-radius:7px;
@@ -528,6 +535,8 @@
   .ev-input.ev-date{flex:0 0 auto; width:136px; font-variant-numeric:tabular-nums; letter-spacing:.06em}
   .ev-edit-note{font-size:11px; color:var(--ink-3); white-space:nowrap}
   .ev-chips{margin-top:0}
+  .ev-quick{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+  .ev-quick-note{font-size:11px; color:var(--ink-3); white-space:nowrap}
   .ev-actions{display:flex; gap:8px; justify-content:flex-end; margin-top:1px}
   .ev-btn{
     height:34px; padding:0 15px; font:inherit; font-size:13px; color:var(--ink-2);
@@ -562,9 +571,19 @@
   }
   .chip:hover{color:var(--ink-2)}
   .chip.on{background:var(--ink); border-color:var(--ink); color:#141414; font-weight:600}
-  .chip.launch{display:inline-flex; align-items:center; gap:5px}
+  .chip.launch,.chip.renew{display:inline-flex; align-items:center; gap:5px}
   .chip.launch i{display:block; width:5px; height:5px; border-radius:50%; background:currentColor}
+  .chip.renew i{display:block; width:5px; height:5px; border-radius:50%; background:none; border:1.5px solid currentColor}
   .cal-form-note{margin:7px 2px 0; font-size:11px; color:var(--ink-3)}
+
+  /* 갱신 항목은 1년·2년 뒤가 대부분이라, 달력을 12번 넘기지 않아도 되게 한 줄로 푼다 */
+  .cal-quick{display:flex; align-items:center; gap:6px; margin-top:8px}
+  .cal-quick[hidden]{display:none}
+  .cal-quick .ev-input.ev-date{
+    flex:1 1 auto; width:auto; min-width:0; height:32px; padding:0 9px;
+    font-size:12.5px; font-variant-numeric:tabular-nums; letter-spacing:.05em;
+  }
+  .cal-quick-note{flex:0 0 auto; font-size:11px; color:var(--ink-3); white-space:nowrap}
 
   /* 달력이 열려 있을 땐 토스트를 달력 패널의 헤더 아래 띠로 옮겨 붙인다.
      다가오는 일정·달력 칸·입력 폼을 절대 가리지 않도록 위에서 밀어내는 방식. */
@@ -712,10 +731,16 @@
 
       <div class="cal-form">
         <div class="cal-input-row">
-          <input id="calTitle" type="text" maxlength="80" placeholder="일정이나 출시일을 적어 두세요" autocomplete="off" enterkeyhint="done" aria-label="일정 제목">
+          <input id="calTitle" type="text" maxlength="80" placeholder="일정·출시일·갱신일을 적어 두세요" autocomplete="off" enterkeyhint="done" aria-label="일정 제목">
           <button class="cal-add" id="calAdd">추가</button>
         </div>
         <div class="cal-opts" id="calOpts"></div>
+        <div class="cal-quick" id="calQuick" hidden>
+          <input class="ev-input ev-date" id="calDate" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="YYYY-MM-DD" aria-label="갱신 날짜 (YYYY-MM-DD)">
+          <button type="button" class="chip" data-quick="1">+1년</button>
+          <button type="button" class="chip" data-quick="2">+2년</button>
+          <span class="cal-quick-note" id="calQuickNote"></span>
+        </div>
         <div class="cal-form-note" id="calFormNote"></div>
       </div>
     </div>
@@ -1680,13 +1705,14 @@
      일정은 메모(studio.memo.v1)·키 보관함과 분리된 별도 키에 저장한다.
      기존 메모 데이터는 전혀 건드리지 않는다. */
   var CAL_KEY = 'studio.memo.calendar.v1';
-  var CAL_UP_SHOW = 3;
+  // 묶음마다 처음에 보여 줄 줄 수. 요약이 길어지면 달력이 화면 밖으로 밀리니 짧게 둔다
+  var CAL_UP_SHOW = { over: 2, past: 2, soon: 3 };
   var cal = { version: 1, events: [] };
   var calCursor = null;                     // 화면에 보이는 달 { y, m }
   var calSel = '';                          // 선택한 날짜 'YYYY-MM-DD'
-  var calDraft = { project: '', launch: false };
-  var calUpOpen = false;
-  var calEdit = null;                       // 수정 중인 일정 { id, title, date, project, launch }
+  var calDraft = { project: '', type: 'normal', date: '' };
+  var calOpen = { past: false, over: false, soon: false };   // 묶음별 '더 보기' 상태
+  var calEdit = null;                       // 수정 중인 일정 { id, title, date, project, type }
 
   function stampOf(d) {
     return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
@@ -1707,15 +1733,67 @@
     var base = new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
     return Math.round((d.getTime() - base) / 86400000);
   }
-  function ddayLabel(n) {
+  function ddayLabel(n, type) {
     if (n === 0) { return 'D-DAY'; }
-    return n > 0 ? 'D-' + n : 'D+' + (-n);
+    if (n > 0) { return spanDays(n); }
+    if (type === 'renewal') { return (-n) + '일 지남'; }
+    return 'D+' + (-n);
+  }
+  /* 365일을 넘으면 'D-565' 보다 '1년 200일' 이 읽기 쉽다 */
+  function spanDays(n) {
+    if (n >= 365) {
+      var y = Math.floor(n / 365), r = n % 365;
+      return r ? (y + '년 ' + r + '일') : (y + '년');
+    }
+    return 'D-' + n;
+  }
+  function remainText(n) {
+    if (n === 0) { return '오늘'; }
+    if (n < 0) { return (-n) + '일 지남'; }
+    if (n >= 365) { return spanDays(n) + ' 남음'; }
+    return n + '일 남음';
+  }
+  function launchPastLabel(n) { return '출시한 지 ' + (-n) + '일'; }
+  function launchPastBadge(n) { return '출시 +' + (-n) + '일'; }
+  /* 같은 달·일로 몇 년 뒤를 계산한다. 2월 29일은 그 해 마지막 날(2월 28일)로 둔다 */
+  function shiftYears(s, n) {
+    var d = parseStamp(s);
+    if (!d) { return s; }
+    var y = d.getFullYear() + n, mo = d.getMonth(), da = d.getDate();
+    var t = new Date(y, mo, da);
+    if (t.getMonth() !== mo) { t = new Date(y, mo + 1, 0); }
+    return stampOf(t);
+  }
+  function calDateLabelY(s) {
+    var d = parseStamp(s);
+    if (!d) { return String(s || ''); }
+    var head = (d.getFullYear() !== new Date().getFullYear()) ? (d.getFullYear() + '년 ') : '';
+    return head + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' +
+      '일월화수목금토'.charAt(d.getDay()) + ')';
   }
   function calDateLabel(s) {
     var d = parseStamp(s);
     if (!d) { return String(s || ''); }
     return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' +
       '일월화수목금토'.charAt(d.getDay()) + ')';
+  }
+
+  /* 일정 종류: normal(일정) / launch(출시일) / renewal(갱신·만료)
+     예전 데이터는 launch:true 만 있으므로, type 이 없으면 launch 로 읽는다. */
+  var TYPE_LABEL = { normal: '일정', launch: '출시일', renewal: '갱신' };
+  function evType(e) {
+    if (!e) { return 'normal'; }
+    if (e.type === 'renewal') { return 'renewal'; }
+    if (e.type === 'launch') { return 'launch'; }
+    return e.launch ? 'launch' : 'normal';
+  }
+  function normType(raw, launchFlag) {
+    if (raw === 'renewal' || raw === 'launch' || raw === 'normal') { return raw; }
+    return launchFlag ? 'launch' : 'normal';
+  }
+  function typeRank(e) {
+    var t = evType(e);
+    return t === 'launch' ? 0 : (t === 'renewal' ? 1 : 2);
   }
 
   function sanitizeCalendar(raw) {
@@ -1735,12 +1813,14 @@
       var id = (typeof e.id === 'string' && e.id) ? e.id : ('' + nowTs().toString(36) + Math.random().toString(36).slice(2, 7));
       if (seen[id]) { id = '' + nowTs().toString(36) + Math.random().toString(36).slice(2, 7); }
       seen[id] = true;
+      var type = normType(e.type, !!e.launch);
       out.push({
         id: id,
         date: date,
         title: title,
         project: (typeof e.project === 'string' && e.project.trim()) ? e.project.trim().slice(0, 40) : '기타',
-        launch: !!e.launch,
+        type: type,
+        launch: type === 'launch',
         done: !!e.done,
         ts: Number(e.ts) || nowTs()
       });
@@ -1784,7 +1864,8 @@
       if (cal.events[i].date === stamp) { out.push(cal.events[i]); }
     }
     out.sort(function (a, b) {
-      if (a.launch !== b.launch) { return a.launch ? -1 : 1; }
+      var ra = typeRank(a), rb = typeRank(b);
+      if (ra !== rb) { return ra - rb; }
       if (a.done !== b.done) { return a.done ? 1 : -1; }
       return a.ts - b.ts;
     });
@@ -1798,8 +1879,10 @@
     for (var i = 0; i < cal.events.length; i++) {
       var e = cal.events[i];
       if (e.done) { continue; }
-      var d = daysFromToday(e.date);
-      if (e.date === today || (e.launch && d >= 0 && d <= 7)) { on = true; break; }
+      var t = evType(e), d = daysFromToday(e.date);
+      if (e.date === today) { on = true; break; }            // 오늘 있는 일정
+      if (t !== 'normal' && d >= 0 && d <= 7) { on = true; break; }  // 일주일 안 출시·갱신
+      if (t === 'renewal' && d < 0) { on = true; break; }    // 기한이 지난 갱신은 바로 알린다
     }
     el.calDot.hidden = !on;
   }
@@ -1808,9 +1891,10 @@
     var t = new Date();
     calCursor = { y: t.getFullYear(), m: t.getMonth() };
     calSel = stampOf(t);
-    calUpOpen = false;
+    calOpen = { past: false, over: false, soon: false };
     calEdit = null;
-    calDraft.launch = false;
+    calDraft.type = 'normal';
+    calDraft.date = '';
     var f = currentFolder();
     calDraft.project = f ? f.name : '기타';
     el.calScreen.hidden = false;
@@ -1843,6 +1927,7 @@
     calCursor = { y: t.getFullYear(), m: t.getMonth() };
     calSel = stampOf(t);
     calEdit = null;
+    calDraft.date = '';                 // 갱신 날짜도 다시 오늘 기준으로
     renderCalendar();
   }
   function jumpToDate(s) {
@@ -1872,45 +1957,69 @@
     updateCalDot();
   }
 
+  /* 상단 요약의 한 줄. 출시·갱신은 남은 날짜를 크게, 일반 일정은 회색으로 둔다 */
+  function upRowHtml(e) {
+    var t = evType(e), d = daysFromToday(e.date);
+    var cls = '', label = '';
+    if (t === 'launch' && d < 0) { cls = ' launch'; label = launchPastBadge(d); }
+    else if (t === 'renewal' && d < 0) { cls = ' over'; label = (-d) + '일 지남'; }
+    else if (d === 0) { cls = t === 'launch' ? ' launch' : (t === 'renewal' ? ' renew' : ''); label = 'D-DAY'; }
+    else { cls = t === 'launch' ? ' launch' : (t === 'renewal' ? ' renew' : ''); label = ddayLabel(d, t); }
+    return '<button class="up-row" data-jump="' + e.date + '">' +
+      '<span class="up-dday' + cls + '">' + label + '</span>' +
+      '<span class="up-main">' +
+        '<span class="up-title">' + esc(e.title) + '</span>' +
+        '<span class="up-meta">' + TYPE_LABEL[t] + ' · ' + calDateLabelY(e.date) +
+          (e.project ? ' · ' + esc(e.project) : '') +
+        '</span>' +
+      '</span>' +
+    '</button>';
+  }
+
+  function upSectionHtml(key, label, list, emptyText) {
+    var open = !!calOpen[key];
+    var html = '<div class="cal-up" data-sec="' + key + '"><div class="cal-label"><span>' + label + '</span><span>' +
+      (list.length ? list.length + '개' : '') + '</span></div>';
+    if (!list.length) {
+      if (emptyText) { html += '<div class="cal-empty">' + emptyText + '</div>'; }
+      return html + '</div>';
+    }
+    var limit = CAL_UP_SHOW[key] || 3;
+    var show = open ? list.length : Math.min(limit, list.length);
+    for (var j = 0; j < show; j++) { html += upRowHtml(list[j]); }
+    if (list.length > limit) {
+      html += '<button class="up-more" data-act="cal/' + (open ? 'less' : 'more') + '" data-sec="' + key + '">' +
+        (open ? '접기' : (list.length - limit) + '개 더 보기') + '</button>';
+    }
+    return html + '</div>';
+  }
+
   function renderUpcoming() {
-    var list = [];
+    var past = [], over = [], soon = [];
     for (var i = 0; i < cal.events.length; i++) {
       var e = cal.events[i];
       if (e.done) { continue; }
-      var d = daysFromToday(e.date);
-      if (d < 0) { continue; }
-      list.push({ e: e, d: d });
+      var d = daysFromToday(e.date), t = evType(e);
+      if (d >= 0) { soon.push(e); }
+      else if (t === 'renewal') { over.push(e); }
+      else if (t === 'launch') { past.push(e); }
     }
-    list.sort(function (a, b) {
-      if (a.e.date !== b.e.date) { return a.e.date < b.e.date ? -1 : 1; }
-      if (a.e.launch !== b.e.launch) { return a.e.launch ? -1 : 1; }
-      return a.e.ts - b.e.ts;
+    past.sort(function (a, b) { return daysFromToday(b.date) - daysFromToday(a.date); });  // 최근 출시 먼저
+    over.sort(function (a, b) { return daysFromToday(a.date) - daysFromToday(b.date); });  // 오래 지난 기한 먼저
+    soon.sort(function (a, b) {
+      if (a.date !== b.date) { return a.date < b.date ? -1 : 1; }
+      var ra = typeRank(a), rb = typeRank(b);
+      if (ra !== rb) { return ra - rb; }
+      return a.ts - b.ts;
     });
-    var html = '<div class="cal-up"><div class="cal-label"><span>다가오는 일정</span><span>' +
-      (list.length ? list.length + '개' : '') + '</span></div>';
-    if (!list.length) {
-      html += '<div class="cal-empty">예정된 일정이 없어요. 날짜를 눌러 출시일을 적어 두세요.</div>';
-    } else {
-      var show = calUpOpen ? list.length : Math.min(CAL_UP_SHOW, list.length);
-      for (var j = 0; j < show; j++) {
-        var it = list[j];
-        html += '<button class="up-row" data-jump="' + it.e.date + '">' +
-          '<span class="up-dday' + (it.e.launch ? ' launch' : '') + '">' + ddayLabel(it.d) + '</span>' +
-          '<span class="up-main">' +
-            '<span class="up-title">' + esc(it.e.title) + '</span>' +
-            '<span class="up-meta">' + calDateLabel(it.e.date) +
-              (it.e.project ? ' · ' + esc(it.e.project) : '') +
-              (it.e.launch ? ' · 출시일' : '') +
-            '</span>' +
-          '</span>' +
-        '</button>';
-      }
-      if (list.length > CAL_UP_SHOW) {
-        html += '<button class="up-more" data-act="cal/up' + (calUpOpen ? 'less' : 'more') + '">' +
-          (calUpOpen ? '접기' : (list.length - CAL_UP_SHOW) + '개 더 보기') + '</button>';
-      }
+    var html = '';
+    if (over.length) { html += upSectionHtml('over', '갱신 지남', over, ''); }
+    if (past.length) { html += upSectionHtml('past', '출시 현황', past, ''); }
+    if (soon.length) { html += upSectionHtml('soon', '다가오는 일정', soon, ''); }
+    else if (!over.length && !past.length) {
+      html += upSectionHtml('soon', '다가오는 일정', [], '예정된 일정이 없어요. 날짜를 눌러 출시일이나 갱신일을 적어 두세요.');
     }
-    el.calUpcoming.innerHTML = html + '</div>';
+    el.calUpcoming.innerHTML = html;
   }
 
   function renderGrid() {
@@ -1937,14 +2046,15 @@
       if (evs.length) {
         var marks = evs.slice(0);
         marks.sort(function (a, b) {
-          var av = (a.launch && !a.done) ? 0 : 1;
-          var bv = (b.launch && !b.done) ? 0 : 1;
-          return av - bv;
+          return (a.done ? 3 : 0) + typeRank(a) - ((b.done ? 3 : 0) + typeRank(b));
         });
         marks = marks.slice(0, 3);
         dots = '<span class="cal-dots">';
         for (var q = 0; q < marks.length; q++) {
-          dots += '<i' + ((marks[q].launch && !marks[q].done) ? ' class="on"' : '') + '></i>';
+          var mt = evType(marks[q]), mc = '';
+          if (!marks[q].done && mt === 'launch') { mc = ' class="on"'; }
+          else if (!marks[q].done && mt === 'renewal') { mc = ' class="rn"'; }
+          dots += '<i' + mc + '></i>';
         }
         dots += '</span>';
       }
@@ -1968,17 +2078,28 @@
       var e = evs[j];
       if (calEdit && calEdit.id === e.id) { html += calEditRowHtml(); continue; }
       var diff = daysFromToday(e.date);
+      var et = evType(e);
+      var badge = '';
+      if (!e.done) {
+        if (et === 'launch') {
+          badge = diff < 0
+            ? '<span class="ev-dday past">' + launchPastLabel(diff) + '</span>'
+            : '<span class="ev-dday launch">' + ddayLabel(diff, et) + '</span>';
+        } else if (et === 'renewal') {
+          badge = '<span class="ev-dday ' + (diff < 0 ? 'over' : 'renew') + '">' + ddayLabel(diff, et) + '</span>';
+        }
+      }
       html += '<div class="ev-row' + (e.done ? ' done' : '') + '">' +
         '<button class="ev-check' + (e.done ? ' on' : '') + '" data-ev="' + e.id + '" aria-pressed="' +
           (e.done ? 'true' : 'false') + '" aria-label="' + (e.done ? '완료 취소' : '완료 표시') + '">' + ICON_CHECK + '</button>' +
         '<div class="ev-main">' +
           '<div class="ev-title">' + esc(e.title) + '</div>' +
           '<div class="ev-meta">' +
-            '<span class="ev-tag' + (e.launch ? ' launch' : '') + '">' + (e.launch ? '출시일' : '일정') + '</span>' +
+            '<span class="ev-tag' + (et === 'launch' ? ' launch' : (et === 'renewal' ? ' renew' : '')) + '">' + TYPE_LABEL[et] + '</span>' +
             (e.project ? '<span>' + esc(e.project) + '</span>' : '') +
           '</div>' +
         '</div>' +
-        (e.launch && !e.done ? '<span class="ev-dday launch">' + ddayLabel(diff) + '</span>' : '') +
+        badge +
         '<span class="ev-acts">' +
           '<button class="ev-edit-btn" type="button" data-edit="' + e.id + '" aria-label="일정 수정" title="일정 수정">' + ICON_PENCIL + '</button>' +
           '<button class="ev-del" type="button" data-del="' + e.id + '" aria-label="일정 삭제">✕</button>' +
@@ -1988,11 +2109,25 @@
     el.calList.innerHTML = html;
   }
 
+  /* 종류 칩: 출시일 / 갱신 — 둘 다 끄면 일반 일정. 하나를 켜면 다른 하나는 자동으로 꺼진다 */
+  function typeChipsHtml(type, editMode) {
+    var two = [['launch', '출시일', 'launch'], ['renewal', '갱신', 'renew']];
+    var html = '';
+    for (var i = 0; i < two.length; i++) {
+      var t = two[i][0], on = (type === t);
+      var attr = editMode
+        ? 'data-edtype="' + t + '"'
+        : 'data-act="cal/type" data-type="' + t + '"';
+      html += '<button type="button" class="chip ' + two[i][2] + (on ? ' on' : '') + '" ' + attr +
+        ' aria-pressed="' + (on ? 'true' : 'false') + '"><i></i>' + two[i][1] + '</button>';
+    }
+    return html;
+  }
+
   function calEditChipsHtml() {
     var names = calProjectNames();
     if (names.indexOf(calEdit.project) === -1) { calEdit.project = names[0] || '기타'; }
-    var html = '<button type="button" class="chip launch' + (calEdit.launch ? ' on' : '') +
-      '" data-edlaunch="1" aria-pressed="' + (calEdit.launch ? 'true' : 'false') + '"><i></i>출시일</button>';
+    var html = typeChipsHtml(calEdit.type, true);
     for (var i = 0; i < names.length; i++) {
       html += '<button type="button" class="chip' + (calEdit.project === names[i] ? ' on' : '') +
         '" data-edproj="' + esc(names[i]) + '">' + esc(names[i]) + '</button>';
@@ -2001,7 +2136,17 @@
   }
 
   function calEditDateNote() {
-    return parseStamp(normalizeDateInput(calEdit.date)) ? calDateLabel(normalizeDateInput(calEdit.date)) : 'YYYY-MM-DD';
+    var v = normalizeDateInput(calEdit.date);
+    if (!parseStamp(v)) { return 'YYYY-MM-DD'; }
+    return calEdit.type === 'renewal' ? calDateLabelY(v) : calDateLabel(v);
+  }
+
+  function editQuickHtml() {
+    var v = normalizeDateInput(calEdit.date);
+    var note = parseStamp(v) ? remainText(daysFromToday(v)) : '';
+    return '<button type="button" class="chip" data-edq="1">+1년</button>' +
+      '<button type="button" class="chip" data-edq="2">+2년</button>' +
+      '<span class="ev-quick-note" id="evQuickNote">' + note + '</span>';
   }
 
   function calEditRowHtml() {
@@ -2015,6 +2160,7 @@
           '<span class="ev-edit-note" id="evDateNote">' + esc(calEditDateNote()) + '</span>' +
         '</div>' +
         '<div class="cal-opts ev-chips" id="evChips">' + calEditChipsHtml() + '</div>' +
+        (calEdit.type === 'renewal' ? '<div class="ev-quick" id="evQuick">' + editQuickHtml() + '</div>' : '') +
         '<div class="ev-actions">' +
           '<button type="button" class="ev-btn" data-edcancel="1">취소</button>' +
           '<button type="button" class="ev-btn primary" data-edsave="1">저장</button>' +
@@ -2023,42 +2169,89 @@
     '</div>';
   }
 
+  function renderCalEditRow() {
+    if (!calEdit) { return; }
+    var row = document.querySelector('.ev-row.editing');
+    if (!row) { renderDayPanel(); return; }
+    var box = document.createElement('div');
+    box.innerHTML = calEditRowHtml();
+    row.parentNode.replaceChild(box.firstChild, row);
+    markCalEditPick();
+  }
+
+  /* 추가 폼에서 갱신일을 고른 날짜 (직접 적었으면 그 날짜, 아니면 달력에서 고른 날) */
+  function calFormDate() {
+    var v = normalizeDateInput(calDraft.date);
+    return parseStamp(v) ? v : calSel;
+  }
+
+  function renderCalQuick() {
+    if (!el.calQuick) { return; }
+    var on = calDraft.type === 'renewal';
+    el.calQuick.hidden = !on;
+    if (!on) { return; }
+    var v = calFormDate();
+    if (el.calDate && document.activeElement !== el.calDate) { el.calDate.value = v; }
+    if (el.calQuickNote) { el.calQuickNote.textContent = remainText(daysFromToday(v)); }
+  }
+
+  /* 갱신을 켜면 날짜 줄이 화면 밖에 있을 수 있어 살짝 끌어 올린다 */
+  function revealCalQuick() {
+    setTimeout(function () {
+      try { if (el.calQuick && !el.calQuick.hidden) { el.calQuick.scrollIntoView({ block: 'nearest' }); } } catch (e) {}
+    }, 80);
+  }
+
   function renderCalForm() {
     var names = calProjectNames();
     if (names.indexOf(calDraft.project) === -1) { calDraft.project = names[0] || '기타'; }
-    var html = '<button type="button" class="chip launch' + (calDraft.launch ? ' on' : '') +
-      '" data-act="cal/launch" aria-pressed="' + (calDraft.launch ? 'true' : 'false') + '"><i></i>출시일</button>';
+    var html = typeChipsHtml(calDraft.type, false);
     for (var i = 0; i < names.length; i++) {
       html += '<button type="button" class="chip' + (calDraft.project === names[i] ? ' on' : '') +
         '" data-proj="' + esc(names[i]) + '">' + esc(names[i]) + '</button>';
     }
     el.calOpts.innerHTML = html;
-    if (el.calFormNote) { el.calFormNote.textContent = calDateLabel(calSel) + '에 추가'; }
+    renderCalQuick();
+    if (el.calFormNote) {
+      el.calFormNote.textContent = (calDraft.type === 'renewal' ? calDateLabelY(calFormDate()) : calDateLabel(calSel)) + '에 추가';
+    }
   }
 
   function addCalEvent() {
-    if (!parseStamp(calSel)) { return; }
+    var type = calDraft.type || 'normal';
+    var date = type === 'renewal' ? calFormDate() : calSel;
+    if (!parseStamp(date)) {
+      toast('날짜를 YYYY-MM-DD 형식으로 적어 주세요');
+      if (type === 'renewal' && el.calDate) { try { el.calDate.focus(); } catch (e0) {} }
+      return;
+    }
     var input = el.calTitle;
     var title = input ? input.value.replace(/^[ \t]+|[ \t\n\r]+$/g, '').slice(0, 80) : '';
     if (!title) { if (input) { input.focus(); } return; }
     var ev = {
       id: '' + nowTs().toString(36) + Math.random().toString(36).slice(2, 7),
-      date: calSel,
+      date: date,
       title: title,
       project: calDraft.project || '기타',
-      launch: !!calDraft.launch,
+      type: type,
+      launch: type === 'launch',
       done: false,
       ts: nowTs()
     };
     cal.events.push(ev);
     if (!saveCal()) { cal.events.pop(); return; }
     if (input) { input.value = ''; }
-    calDraft.launch = false;
+    calDraft.type = 'normal';
+    calDraft.date = '';
+    // 넣은 날짜로 화면을 옮겨 바로 확인할 수 있게 한다
+    calSel = date;
+    var dset = parseStamp(date);
+    if (dset) { calCursor = { y: dset.getFullYear(), m: dset.getMonth() }; }
     renderCalendar();
     if (el.calDayHead && el.calDayHead.scrollIntoView) {
       try { el.calDayHead.scrollIntoView({ block: 'nearest' }); } catch (e) {}
     }
-    toast(ev.launch ? '출시일을 달력에 넣었어요' : '일정을 넣었어요');
+    toast(type === 'launch' ? '출시일을 달력에 넣었어요' : (type === 'renewal' ? '갱신 일정을 넣었어요' : '일정을 넣었어요'));
   }
 
   function toggleCalDone(id) {
@@ -2104,7 +2297,7 @@
   function startCalEdit(id) {
     var e = findCalEvent(id);
     if (!e) { return; }
-    calEdit = { id: e.id, title: e.title, date: e.date, project: e.project, launch: !!e.launch };
+    calEdit = { id: e.id, title: e.title, date: e.date, project: e.project, type: evType(e) };
     renderDayPanel();
     markCalEditPick();
     var t = $('evTitle');
@@ -2115,11 +2308,6 @@
     calEdit = null;
     renderDayPanel();
     markCalEditPick();
-  }
-  function renderCalEditChips() {
-    var box = $('evChips');
-    if (!box || !calEdit) { return; }
-    box.innerHTML = calEditChipsHtml();
   }
   function markCalEditPick() {
     var cells = el.calGrid.querySelectorAll('.cal-day.pick');
@@ -2148,13 +2336,14 @@
       var d = $('evDate'); if (d) { try { d.focus(); } catch (err2) {} }
       return;
     }
-    var prev = { title: e.title, date: e.date, project: e.project, launch: e.launch };
+    var prev = { title: e.title, date: e.date, project: e.project, type: evType(e), launch: e.launch };
     e.title = title;
     e.date = date;
     e.project = calEdit.project || '기타';
-    e.launch = !!calEdit.launch;
+    e.type = calEdit.type;
+    e.launch = calEdit.type === 'launch';
     if (!saveCal()) {
-      e.title = prev.title; e.date = prev.date; e.project = prev.project; e.launch = prev.launch;
+      e.title = prev.title; e.date = prev.date; e.project = prev.project; e.type = prev.type; e.launch = prev.launch;
       return;
     }
     calEdit = null;
@@ -2199,18 +2388,32 @@
     if (save) { saveCalEdit(); return; }
     var cancel = e.target.closest('[data-edcancel]');
     if (cancel) { cancelCalEdit(); return; }
-    var edLaunch = e.target.closest('[data-edlaunch]');
-    if (edLaunch && calEdit) {
+    var edType = e.target.closest('[data-edtype]');
+    if (edType && calEdit) {
       syncCalEdit();
-      calEdit.launch = !calEdit.launch;
-      renderCalEditChips();
+      var want = edType.getAttribute('data-edtype');
+      calEdit.type = (calEdit.type === want) ? 'normal' : want;
+      renderCalEditRow();
+      return;
+    }
+    var edq = e.target.closest('[data-edq]');
+    if (edq && calEdit) {
+      syncCalEdit();
+      var base = parseStamp(normalizeDateInput(calEdit.date)) ? normalizeDateInput(calEdit.date) : todayStamp();
+      var next = shiftYears(base, Number(edq.getAttribute('data-edq')) || 1);
+      calEdit.date = next;
+      var qdi = $('evDate'); if (qdi) { qdi.value = next; }
+      var qdn = $('evDateNote'); if (qdn) { qdn.textContent = calEditDateNote(); }
+      var qnote = $('evQuickNote'); if (qnote) { qnote.textContent = remainText(daysFromToday(next)); }
+      markCalEditPick();
       return;
     }
     var edProj = e.target.closest('[data-edproj]');
     if (edProj && calEdit) {
       syncCalEdit();
       calEdit.project = edProj.getAttribute('data-edproj');
-      renderCalEditChips();
+      var box = $('evChips');
+      if (box) { box.innerHTML = calEditChipsHtml(); }
       return;
     }
     var chk = e.target.closest('[data-ev]');
@@ -2219,12 +2422,24 @@
     if (del) { deleteCalEvent(del.getAttribute('data-del')); return; }
     var proj = e.target.closest('[data-proj]');
     if (proj) { calDraft.project = proj.getAttribute('data-proj'); renderCalForm(); return; }
+    var qk = e.target.closest('[data-quick]');
+    if (qk) {
+      calDraft.date = shiftYears(calFormDate(), Number(qk.getAttribute('data-quick')) || 1);
+      renderCalForm();
+      return;
+    }
     var act = e.target.closest('[data-act]');
     if (!act) { return; }
     var a = act.getAttribute('data-act');
-    if (a === 'cal/launch') { calDraft.launch = !calDraft.launch; renderCalForm(); }
-    else if (a === 'cal/upmore') { calUpOpen = true; renderUpcoming(); }
-    else if (a === 'cal/upless') { calUpOpen = false; renderUpcoming(); }
+    if (a === 'cal/type') {
+      var wt = act.getAttribute('data-type');
+      calDraft.type = (calDraft.type === wt) ? 'normal' : wt;
+      if (calDraft.type !== 'renewal') { calDraft.date = ''; }
+      renderCalForm();
+      if (calDraft.type === 'renewal') { revealCalQuick(); }
+    }
+    else if (a === 'cal/more') { calOpen[act.getAttribute('data-sec')] = true; renderUpcoming(); }
+    else if (a === 'cal/less') { calOpen[act.getAttribute('data-sec')] = false; renderUpcoming(); }
   }
 
   /* ── 사진 첨부 ──────────────────────────── */
@@ -2501,11 +2716,16 @@
         addCalEvent();
       }
     });
-    // 수정 입력창(제목·날짜)에서 Enter 를 누르면 바로 저장
+    // 수정 입력창(제목·날짜)에서 Enter 를 누르면 바로 저장, 갱신 날짜 입력창에서는 바로 추가
     el.calScreen.addEventListener('keydown', function (ev) {
-      if (!calEdit) { return; }
       if (ev.key !== 'Enter' || ev.isComposing || ev.keyCode === 229) { return; }
       var t = ev.target;
+      if (t && t.id === 'calDate' && calDraft.type === 'renewal') {
+        ev.preventDefault();
+        addCalEvent();
+        return;
+      }
+      if (!calEdit) { return; }
       if (t && (t.id === 'evTitle' || t.id === 'evDate')) {
         ev.preventDefault();
         saveCalEdit();
@@ -2513,12 +2733,26 @@
     });
     // 날짜를 직접 타이핑하면 달력에 고른 날짜 표시와 날짜 이름이 따라 움직인다
     el.calScreen.addEventListener('input', function (ev) {
+      // 추가 폼의 갱신 날짜
+      if (ev.target && ev.target.id === 'calDate') {
+        calDraft.date = ev.target.value;
+        var cv = normalizeDateInput(calDraft.date);
+        var okDate = !!parseStamp(cv);
+        if (el.calQuickNote) { el.calQuickNote.textContent = okDate ? remainText(daysFromToday(cv)) : ''; }
+        if (el.calFormNote) { el.calFormNote.textContent = (okDate ? calDateLabelY(cv) : 'YYYY-MM-DD') + '에 추가'; }
+        return;
+      }
       if (!calEdit) { return; }
       if (ev.target && ev.target.id === 'evDate') {
         calEdit.date = ev.target.value;
         markCalEditPick();
         var note = $('evDateNote');
         if (note) { note.textContent = calEditDateNote(); }
+        var qn = $('evQuickNote');
+        if (qn) {
+          var vv = normalizeDateInput(calEdit.date);
+          qn.textContent = parseStamp(vv) ? remainText(daysFromToday(vv)) : '';
+        }
       }
     });
     // 키보드가 올라와도 입력창이 가려지지 않도록 스크롤 영역을 맞춘다
@@ -2586,6 +2820,9 @@
     el.calDayHead = $('calDayHead');
     el.calList = $('calList');
     el.calOpts = $('calOpts');
+    el.calQuick = $('calQuick');
+    el.calDate = $('calDate');
+    el.calQuickNote = $('calQuickNote');
     el.calAdd = $('calAdd');
     el.calFormNote = $('calFormNote');
 

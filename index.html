@@ -468,6 +468,8 @@
   .cal-day.today .dn{box-shadow:inset 0 0 0 1.5px #6E6E73; color:var(--ink)}
   .cal-day.sel{background:#2C2C2E}
   .cal-day.sel .dn{background:var(--ink); color:#141414; font-weight:600; box-shadow:none}
+  .cal-day.pick .dn{box-shadow:inset 0 0 0 1.5px #8E8E93}
+  .cal-day.sel.pick .dn{box-shadow:none}
   .cal-dots{display:flex; gap:2px; height:4px; align-items:center}
   .cal-dots i{width:4px; height:4px; border-radius:50%; background:#5A5A5E; display:block}
   .cal-dots i.on{background:var(--ink)}
@@ -504,6 +506,36 @@
     color:var(--ink-3); font-size:12px; line-height:1; cursor:pointer;
   }
   .ev-del:hover{background:#2C2C2E; color:var(--danger)}
+  .ev-acts{flex:0 0 auto; display:flex; align-items:center; gap:2px}
+  .ev-edit-btn{
+    flex:0 0 26px; width:26px; height:26px; display:inline-flex;
+    align-items:center; justify-content:center; background:none; border:0; border-radius:7px;
+    color:var(--ink-3); cursor:pointer;
+  }
+  .ev-edit-btn svg{width:14px; height:14px; display:block}
+  .ev-edit-btn:hover{background:#2C2C2E; color:var(--ink)}
+
+  /* 일정 수정: 같은 행 안에서 바로 고치는 인라인 편집 */
+  .ev-row.editing{align-items:stretch}
+  .ev-edit{flex:1; min-width:0; display:flex; flex-direction:column; gap:8px}
+  .ev-input{
+    width:100%; height:38px; padding:0 11px; font:inherit; font-size:13.5px; letter-spacing:-.005em;
+    color:var(--ink); background:var(--field); border:1px solid var(--line); border-radius:10px; outline:none;
+  }
+  .ev-input::placeholder{color:var(--placeholder)}
+  .ev-input:focus{border-color:#4A4A4E; box-shadow:0 0 0 3px rgba(240,240,242,.05)}
+  .ev-edit-line{display:flex; align-items:center; gap:9px}
+  .ev-input.ev-date{flex:0 0 auto; width:136px; font-variant-numeric:tabular-nums; letter-spacing:.06em}
+  .ev-edit-note{font-size:11px; color:var(--ink-3); white-space:nowrap}
+  .ev-chips{margin-top:0}
+  .ev-actions{display:flex; gap:8px; justify-content:flex-end; margin-top:1px}
+  .ev-btn{
+    height:34px; padding:0 15px; font:inherit; font-size:13px; color:var(--ink-2);
+    background:var(--panel); border:1px solid var(--line); border-radius:10px; cursor:pointer;
+  }
+  .ev-btn:hover{background:var(--tint); color:var(--ink)}
+  .ev-btn.primary{background:var(--ink); border-color:var(--ink); color:#141414; font-weight:600}
+  .ev-btn.primary:hover{opacity:.86}
 
   .cal-form{margin-top:14px; padding:11px; background:var(--panel); border:1px solid var(--line); border-radius:14px}
   .cal-input-row{display:flex; gap:8px}
@@ -533,9 +565,17 @@
   .chip.launch{display:inline-flex; align-items:center; gap:5px}
   .chip.launch i{display:block; width:5px; height:5px; border-radius:50%; background:currentColor}
   .cal-form-note{margin:7px 2px 0; font-size:11px; color:var(--ink-3)}
-  /* 달력이 열려 있을 땐 토스트가 입력 폼을 가리지 않도록 위쪽에 띄운다 */
-  body.cal-open .toast{bottom:auto; top:calc(62px + env(safe-area-inset-top)); transform:translate(-50%,-8px)}
-  body.cal-open .toast.show{transform:translate(-50%,0)}
+
+  /* 달력이 열려 있을 땐 토스트를 달력 패널의 헤더 아래 띠로 옮겨 붙인다.
+     다가오는 일정·달력 칸·입력 폼을 절대 가리지 않도록 위에서 밀어내는 방식. */
+  .cal-panel > .toast{
+    position:static; left:auto; right:auto; top:auto; bottom:auto; z-index:1;
+    flex:0 0 auto; display:none; margin:0; padding:11px 14px; width:auto; max-width:none;
+    justify-content:center; text-align:center; border:0; border-bottom:1px solid var(--line);
+    border-radius:0; background:#232326; box-shadow:none; opacity:1; transform:none; pointer-events:auto;
+  }
+  .cal-panel > .toast.show{display:flex; animation:calToastIn .16s ease}
+  @keyframes calToastIn{from{opacity:0; transform:translateY(-4px)} to{opacity:1; transform:none}}
 
   @media (max-width:760px){
     .sidebar{display:none}
@@ -687,6 +727,7 @@
   'use strict';
 
   var ICON_CHECK = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 10.4 8 14l7.6-7.6"/></svg>';
+  var ICON_PENCIL = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12.6 4.6l2.8 2.8"/><path d="M4 16l.8-3.4 7.4-7.4 2.6 2.6-7.4 7.4L4 16z"/></svg>';
   var STORAGE_KEY = 'studio.memo.v1';
   var KEY_STORE = 'studio.memo.apikeys.v1';
   var LONG_PRESS_MS = 450;
@@ -1645,6 +1686,7 @@
   var calSel = '';                          // 선택한 날짜 'YYYY-MM-DD'
   var calDraft = { project: '', launch: false };
   var calUpOpen = false;
+  var calEdit = null;                       // 수정 중인 일정 { id, title, date, project, launch }
 
   function stampOf(d) {
     return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
@@ -1767,22 +1809,31 @@
     calCursor = { y: t.getFullYear(), m: t.getMonth() };
     calSel = stampOf(t);
     calUpOpen = false;
+    calEdit = null;
     calDraft.launch = false;
     var f = currentFolder();
     calDraft.project = f ? f.name : '기타';
     el.calScreen.hidden = false;
     document.body.classList.add('cal-open');
+    // 토스트를 달력 패널 안(헤더 아래)으로 옮겨 목록·입력창을 가리지 않게 한다
+    if (el.toast && el.calPanel && el.calBody && el.toast.parentNode !== el.calPanel) {
+      el.calPanel.insertBefore(el.toast, el.calBody);
+    }
     renderCalendar();
     if (el.calBody) { el.calBody.scrollTop = 0; }
   }
   function closeCalendar() {
     if (el.calScreen.hidden) { return; }
+    calEdit = null;
     el.calScreen.hidden = true;
     document.body.classList.remove('cal-open');
+    // 달력 밖으로 나오면 토스트는 원래 자리(본문 하단)로 돌려 놓는다
+    if (el.toast && el.toast.parentNode !== document.body) { document.body.appendChild(el.toast); }
   }
 
   function shiftMonth(n) {
     if (!calCursor) { return; }
+    syncCalEdit();
     var d = new Date(calCursor.y, calCursor.m + n, 1);
     calCursor = { y: d.getFullYear(), m: d.getMonth() };
     renderCalendar();
@@ -1791,11 +1842,13 @@
     var t = new Date();
     calCursor = { y: t.getFullYear(), m: t.getMonth() };
     calSel = stampOf(t);
+    calEdit = null;
     renderCalendar();
   }
   function jumpToDate(s) {
     var d = parseStamp(s);
     if (!d) { return; }
+    calEdit = null;
     calCursor = { y: d.getFullYear(), m: d.getMonth() };
     calSel = s;
     renderCalendar();
@@ -1805,6 +1858,7 @@
   }
 
   function renderCalendar() {
+    syncCalEdit();
     if (!calCursor) {
       var t = new Date();
       calCursor = { y: t.getFullYear(), m: t.getMonth() };
@@ -1877,6 +1931,7 @@
       if (d.getMonth() !== calCursor.m) { cls += ' out'; }
       if (s === today) { cls += ' today'; }
       if (s === calSel) { cls += ' sel'; }
+      if (calEdit && calEdit.date === s) { cls += ' pick'; }
       var evs = byDay[s] || [];
       var dots = '';
       if (evs.length) {
@@ -1911,6 +1966,7 @@
     var html = '';
     for (var j = 0; j < evs.length; j++) {
       var e = evs[j];
+      if (calEdit && calEdit.id === e.id) { html += calEditRowHtml(); continue; }
       var diff = daysFromToday(e.date);
       html += '<div class="ev-row' + (e.done ? ' done' : '') + '">' +
         '<button class="ev-check' + (e.done ? ' on' : '') + '" data-ev="' + e.id + '" aria-pressed="' +
@@ -1923,10 +1979,48 @@
           '</div>' +
         '</div>' +
         (e.launch && !e.done ? '<span class="ev-dday launch">' + ddayLabel(diff) + '</span>' : '') +
-        '<button class="ev-del" data-del="' + e.id + '" aria-label="일정 삭제">✕</button>' +
+        '<span class="ev-acts">' +
+          '<button class="ev-edit-btn" type="button" data-edit="' + e.id + '" aria-label="일정 수정" title="일정 수정">' + ICON_PENCIL + '</button>' +
+          '<button class="ev-del" type="button" data-del="' + e.id + '" aria-label="일정 삭제">✕</button>' +
+        '</span>' +
       '</div>';
     }
     el.calList.innerHTML = html;
+  }
+
+  function calEditChipsHtml() {
+    var names = calProjectNames();
+    if (names.indexOf(calEdit.project) === -1) { calEdit.project = names[0] || '기타'; }
+    var html = '<button type="button" class="chip launch' + (calEdit.launch ? ' on' : '') +
+      '" data-edlaunch="1" aria-pressed="' + (calEdit.launch ? 'true' : 'false') + '"><i></i>출시일</button>';
+    for (var i = 0; i < names.length; i++) {
+      html += '<button type="button" class="chip' + (calEdit.project === names[i] ? ' on' : '') +
+        '" data-edproj="' + esc(names[i]) + '">' + esc(names[i]) + '</button>';
+    }
+    return html;
+  }
+
+  function calEditDateNote() {
+    return parseStamp(normalizeDateInput(calEdit.date)) ? calDateLabel(normalizeDateInput(calEdit.date)) : 'YYYY-MM-DD';
+  }
+
+  function calEditRowHtml() {
+    return '<div class="ev-row editing" data-editrow="' + calEdit.id + '">' +
+      '<div class="ev-edit">' +
+        '<input class="ev-input" id="evTitle" type="text" maxlength="80" autocomplete="off" ' +
+          'aria-label="일정 제목 수정" placeholder="일정 제목" value="' + esc(calEdit.title) + '">' +
+        '<div class="ev-edit-line">' +
+          '<input class="ev-input ev-date" id="evDate" type="text" inputmode="numeric" maxlength="10" ' +
+            'autocomplete="off" aria-label="날짜 (YYYY-MM-DD)" placeholder="YYYY-MM-DD" value="' + esc(calEdit.date) + '">' +
+          '<span class="ev-edit-note" id="evDateNote">' + esc(calEditDateNote()) + '</span>' +
+        '</div>' +
+        '<div class="cal-opts ev-chips" id="evChips">' + calEditChipsHtml() + '</div>' +
+        '<div class="ev-actions">' +
+          '<button type="button" class="ev-btn" data-edcancel="1">취소</button>' +
+          '<button type="button" class="ev-btn primary" data-edsave="1">저장</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
   }
 
   function renderCalForm() {
@@ -1984,6 +2078,7 @@
     for (var i = 0; i < cal.events.length; i++) { if (cal.events[i].id === id) { idx = i; break; } }
     if (idx < 0) { return; }
     var removed = cal.events[idx];
+    if (calEdit && calEdit.id === id) { calEdit = null; }
     cal.events.splice(idx, 1);
     saveCal();
     renderCalendar();
@@ -1995,17 +2090,127 @@
     });
   }
 
+  /* ── 일정 수정 ──────────────────────────── */
+  function findCalEvent(id) {
+    for (var i = 0; i < cal.events.length; i++) { if (cal.events[i].id === id) { return cal.events[i]; } }
+    return null;
+  }
+  function syncCalEdit() {
+    if (!calEdit) { return; }
+    var t = $('evTitle'), d = $('evDate');
+    if (t) { calEdit.title = t.value; }
+    if (d) { calEdit.date = d.value; }
+  }
+  function startCalEdit(id) {
+    var e = findCalEvent(id);
+    if (!e) { return; }
+    calEdit = { id: e.id, title: e.title, date: e.date, project: e.project, launch: !!e.launch };
+    renderDayPanel();
+    markCalEditPick();
+    var t = $('evTitle');
+    if (t) { try { t.focus(); } catch (err) {} }
+  }
+  function cancelCalEdit() {
+    if (!calEdit) { return; }
+    calEdit = null;
+    renderDayPanel();
+    markCalEditPick();
+  }
+  function renderCalEditChips() {
+    var box = $('evChips');
+    if (!box || !calEdit) { return; }
+    box.innerHTML = calEditChipsHtml();
+  }
+  function markCalEditPick() {
+    var cells = el.calGrid.querySelectorAll('.cal-day.pick');
+    for (var i = 0; i < cells.length; i++) { cells[i].classList.remove('pick'); }
+    if (!calEdit) { return; }
+    var cell = el.calGrid.querySelector('[data-date="' + calEdit.date + '"]');
+    if (cell) { cell.classList.add('pick'); }
+  }
+  function normalizeDateInput(s) {
+    return String(s || '').replace(/[.\/]/g, '-').replace(/\s+/g, '').slice(0, 10);
+  }
+  function saveCalEdit() {
+    if (!calEdit) { return; }
+    syncCalEdit();
+    var e = findCalEvent(calEdit.id);
+    if (!e) { calEdit = null; renderCalendar(); return; }
+    var title = String(calEdit.title || '').replace(/^[ \t]+|[ \t\n\r]+$/g, '').slice(0, 80);
+    if (!title) {
+      toast('제목을 입력해 주세요');
+      var t = $('evTitle'); if (t) { try { t.focus(); } catch (err) {} }
+      return;
+    }
+    var date = normalizeDateInput(calEdit.date);
+    if (!parseStamp(date)) {
+      toast('날짜를 YYYY-MM-DD 형식으로 적어 주세요');
+      var d = $('evDate'); if (d) { try { d.focus(); } catch (err2) {} }
+      return;
+    }
+    var prev = { title: e.title, date: e.date, project: e.project, launch: e.launch };
+    e.title = title;
+    e.date = date;
+    e.project = calEdit.project || '기타';
+    e.launch = !!calEdit.launch;
+    if (!saveCal()) {
+      e.title = prev.title; e.date = prev.date; e.project = prev.project; e.launch = prev.launch;
+      return;
+    }
+    calEdit = null;
+    var moved = parseStamp(date);
+    calSel = date;
+    calCursor = { y: moved.getFullYear(), m: moved.getMonth() };
+    renderCalendar();
+    if (el.calDayHead && el.calDayHead.scrollIntoView) {
+      try { el.calDayHead.scrollIntoView({ block: 'nearest' }); } catch (err3) {}
+    }
+    toast('일정을 수정했어요');
+  }
+
   function onCalClick(e) {
     var jump = e.target.closest('[data-jump]');
     if (jump) { jumpToDate(jump.getAttribute('data-jump')); return; }
     var day = e.target.closest('[data-date]');
     if (day) {
-      calSel = day.getAttribute('data-date');
+      var stamp = day.getAttribute('data-date');
+      // 수정 중에 달력 날짜를 누르면 수정 중인 일정의 날짜만 그 날로 바뀐다
+      if (calEdit) {
+        syncCalEdit();
+        calEdit.date = stamp;
+        var di = $('evDate');
+        if (di) { di.value = stamp; }
+        var dn = $('evDateNote');
+        if (dn) { dn.textContent = calEditDateNote(); }
+        markCalEditPick();
+        return;
+      }
+      calSel = stamp;
       var d = parseStamp(calSel);
       if (d && (d.getMonth() !== calCursor.m || d.getFullYear() !== calCursor.y)) {
         calCursor = { y: d.getFullYear(), m: d.getMonth() };
       }
       renderCalendar();
+      return;
+    }
+    var edit = e.target.closest('[data-edit]');
+    if (edit) { startCalEdit(edit.getAttribute('data-edit')); return; }
+    var save = e.target.closest('[data-edsave]');
+    if (save) { saveCalEdit(); return; }
+    var cancel = e.target.closest('[data-edcancel]');
+    if (cancel) { cancelCalEdit(); return; }
+    var edLaunch = e.target.closest('[data-edlaunch]');
+    if (edLaunch && calEdit) {
+      syncCalEdit();
+      calEdit.launch = !calEdit.launch;
+      renderCalEditChips();
+      return;
+    }
+    var edProj = e.target.closest('[data-edproj]');
+    if (edProj && calEdit) {
+      syncCalEdit();
+      calEdit.project = edProj.getAttribute('data-edproj');
+      renderCalEditChips();
       return;
     }
     var chk = e.target.closest('[data-ev]');
@@ -2296,6 +2501,26 @@
         addCalEvent();
       }
     });
+    // 수정 입력창(제목·날짜)에서 Enter 를 누르면 바로 저장
+    el.calScreen.addEventListener('keydown', function (ev) {
+      if (!calEdit) { return; }
+      if (ev.key !== 'Enter' || ev.isComposing || ev.keyCode === 229) { return; }
+      var t = ev.target;
+      if (t && (t.id === 'evTitle' || t.id === 'evDate')) {
+        ev.preventDefault();
+        saveCalEdit();
+      }
+    });
+    // 날짜를 직접 타이핑하면 달력에 고른 날짜 표시와 날짜 이름이 따라 움직인다
+    el.calScreen.addEventListener('input', function (ev) {
+      if (!calEdit) { return; }
+      if (ev.target && ev.target.id === 'evDate') {
+        calEdit.date = ev.target.value;
+        markCalEditPick();
+        var note = $('evDateNote');
+        if (note) { note.textContent = calEditDateNote(); }
+      }
+    });
     // 키보드가 올라와도 입력창이 가려지지 않도록 스크롤 영역을 맞춘다
     el.calTitle.addEventListener('focus', function () {
       setTimeout(function () {
@@ -2313,6 +2538,7 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
         if (!el.lightbox.hidden) { closeLightbox(); return; }
+        if (calEdit) { cancelCalEdit(); return; }
         if (el.calScreen && !el.calScreen.hidden) { closeCalendar(); return; }
         if (!el.overlay.hidden) { closeOverlay(); }
       }
@@ -2347,6 +2573,7 @@
     el.calBtn = $('calBtn');
     el.calDot = $('calDot');
     el.calScreen = $('calScreen');
+    el.calPanel = document.querySelector('.cal-panel');
     el.calBody = $('calBody');
     el.calTitle = $('calTitle');
     el.calMonthLabel = $('calMonthLabel');
